@@ -1,0 +1,31 @@
+Here are some Examples:
+
+Example 1
+Input: O God! Thou art Ganesha, the illuminator of all intelligence. The servant of Nivritti says, Attend to my story.
+Output:
+देवा तूंचि गणेशु।
+सकलार्थमतिप्रकाशु।
+म्हणे निवृत्तिदासु।
+अवधारिजो जी॥
+
+Example 2
+Input: See how my body trembles, my mouth is parched, and weakness overtakes my limbs.
+Output:
+देखे देह कांपत।
+तोंड असे कोरडें होत।
+विकळता उपजत।
+गात्रांसीही॥
+
+Example 3
+Input: Then Sanjaya said to the King, Listen, O King! Arjuna, being overcome with grief, began to weep.
+Output:
+मग संजयो म्हणे रायातें।
+आईके तो पार्थु तेथें।
+शोकाकुल रुदनातें।
+करितु असे॥
+
+---
+
+Now generate the Ovi for the following:
+
+  {text}
