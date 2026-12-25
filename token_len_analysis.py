@@ -4,8 +4,8 @@ from transformers import AutoTokenizer
 # ======================================================
 # Hyperparameters
 # ======================================================
-MODEL_NAME = "unsloth/Phi-4"
-CSV_FILE = "jnaneshvari_noNull_allOvi.csv"
+MODEL_NAME = "unsloth/gemma-4-31B-it"
+CSV_FILE = "Data/jnaneshvari-final.csv"
 TEXT_COLUMNS = ['marathi_source',"english"]  #Uncomment this for training
 # TEXT_COLUMNS = ['sa'] #Uncomment this for infernece  
 SPLIT = "train"            

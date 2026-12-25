@@ -55,7 +55,7 @@ print("N-shot:", N_SHOT)
 
 EXAMPLES = [
 """Example 1
-Input: देवा, सर्वांच्या बुद्धीचा प्रकाश जो गणेश तो तूच आहेस. निवृत्तिनाथांचे शिष्य (ज्ञानेश्वर महाराज) म्हणतात, महाराज ऐका.
+Input: O God! Thou art Ganesha, the illuminator of all intelligence. The servant of Nivritti says, Attend to my story.
 Output:
 देवा तूंचि गणेशु।
 सकलार्थमतिप्रकाशु।
@@ -63,7 +63,7 @@ Output:
 अवधारिजो जी॥""",
 
 """Example 2
-Input: पहा, माझा देह कापत आहे, तोंडाला कोरड पडली आहे आणि सगळ्या गात्रांना शिथिलता आली आहे.
+Input: See how my body trembles, my mouth is parched, and weakness overtakes my limbs.
 Output:
 देखे देह कांपत।
 तोंड असे कोरडें होत।
@@ -71,12 +71,12 @@ Output:
 गात्रांसीही॥""",
 
 """Example 3
-Input: मग संजय राजा धृतराष्ट्राला म्हणाला – ऐक. तो शोकाने व्याप्त झालेला अर्जुन त्यावेळी रडू लागला.
+Input: Then Sanjaya said to the King, Listen, O King! Arjuna, being overcome with grief, began to weep.
 Output:
 मग संजयो म्हणे रायातें।
 आईके तो पार्थु तेथें।
 शोकाकुल रुदनातें।
-करितु असे॥""",
+करितु असे॥"""
 ]
 
 
