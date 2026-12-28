@@ -1,9 +1,9 @@
-
-import os
 import sys
-import json
+
 import pandas as pd
+from sentence_transformers import SentenceTransformer
 from tqdm import tqdm
+
 from detect_ovi import detect_ovi
 
 
@@ -13,11 +13,14 @@ from detect_ovi import detect_ovi
 
 if len(sys.argv) != 2:
     raise SystemExit(
-        "USAGE: python eval_ovi.py <input_csv_path>"
+        "USAGE: python evaluation.py <input_csv_path>"
     )
 
 INPUT_CSV = sys.argv[1]
 OUTPUT_CSV = INPUT_CSV
+
+SEMANTIC_MODEL = "Trained_Models/bge-m3-marathi/final"
+BATCH_SIZE = 32
 
 # ============================================================
 # LOAD DATA
@@ -25,8 +28,10 @@ OUTPUT_CSV = INPUT_CSV
 
 df = pd.read_csv(INPUT_CSV)
 
-if "model_out" not in df.columns:
-    raise ValueError("Input CSV must contain a 'model_out' column.")
+missing = [c for c in ["model_out", "marathi_source", "english"]
+           if c not in df.columns]
+if missing:
+    raise ValueError(f"Input CSV is missing columns: {missing}")
 
 print(f"Input file: {INPUT_CSV}")
 print(f"Total samples: {len(df)}")
@@ -76,6 +81,54 @@ for i, r in tqdm(
 
         df.at[i, "reason"] = str(e)
         df.at[i, "eval_status"] = "error"
+
+
+# ============================================================
+# SEMANTIC SIMILARITY
+# ============================================================
+
+def clean_marathi(s):
+    # Same verse-number cleaning as in training
+    return (s.fillna("").astype(str)
+            .str.replace(r"॥\s*[०-९0-9]+\s*॥", "॥", regex=True)
+            .str.strip())
+
+
+def clean_english(s):
+    return (s.fillna("").astype(str)
+            .str.replace(r"\s*[0-9]+\s*$", "", regex=True)
+            .str.strip())
+
+
+pred = clean_marathi(df["model_out"])
+ref = clean_marathi(df["marathi_source"])
+src = clean_english(df["english"])
+
+semantic_model = SentenceTransformer(SEMANTIC_MODEL)
+
+
+def encode(texts):
+    return semantic_model.encode(
+        texts.tolist(),
+        batch_size=BATCH_SIZE,
+        normalize_embeddings=True,
+        convert_to_numpy=True,
+        show_progress_bar=True,
+    )
+
+
+pred_emb = encode(pred)
+
+# Cosine similarity, row by row (embeddings are normalized)
+df["sim_reference"] = (pred_emb * encode(ref)).sum(axis=1)
+df["sim_english"] = (pred_emb * encode(src)).sum(axis=1)
+
+# A missing reference or source cannot be scored
+df.loc[ref == "", "sim_reference"] = float("nan")
+df.loc[src == "", "sim_english"] = float("nan")
+
+# Empty predictions score 0
+df.loc[pred == "", ["sim_reference", "sim_english"]] = 0.0
 
 
 # ============================================================
@@ -141,6 +194,14 @@ print(f"Invalid Ovi            : {invalid_ovi}")
 print("-" * 55)
 
 print(f"OVI COMPLIANCE SCORE   : {ovi_percentage:.2f}%")
+
+print("-" * 55)
+
+# Average of sim_english over all rows (empty predictions count as 0)
+final_semantic = df["sim_english"].mean()
+
+print(f"FINAL SEMANTIC SCORE   : {final_semantic:.4f}")
+print(f"Rows averaged          : {df['sim_english'].count()} of {total}")
 
 print("=" * 55)
 

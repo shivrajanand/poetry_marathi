@@ -1,3 +1,4 @@
+import unsloth
 import torch
 import pandas as pd
 from transformers import AutoTokenizer, AutoModelForCausalLM
@@ -40,7 +41,7 @@ BASE_MODEL = "unsloth/phi-4"
 
 MAX_NEW_TOKENS = 256
 SAVE_FREQUENCY = 1
-BATCH_SIZE = 24
+BATCH_SIZE = 12
 
 os.makedirs(os.path.dirname(os.path.abspath(OUTPUT_CSV)), exist_ok=True)
 

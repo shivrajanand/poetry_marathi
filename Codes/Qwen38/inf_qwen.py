@@ -1,17 +1,9 @@
-
 import sys
-import os
 
 if len(sys.argv) != 5:
     raise SystemExit(
-        "USAGE:\n"
-        "python inf_qwen38_marathi_batch.py "
-        "<LORA_PATH> <DATA_FILE_PATH> <OUTPUT_CSV> <N_SHOT: 0,1,3>"
+        "USAGE: python inf.py <MODEL_PATH> <DATA_FILE_PATH> <OUTPUT_CSV> <N_SHOT: 0,1,3>"
     )
-
-LORA_PATH = sys.argv[1]
-DATA_FILE_PATH = sys.argv[2]
-OUTPUT_CSV = sys.argv[3]
 
 try:
     N_SHOT = int(sys.argv[4])
@@ -21,41 +13,22 @@ except ValueError:
 if N_SHOT not in [0, 1, 3]:
     raise SystemExit("Allowed N_SHOT values: 0, 1, 3")
 
-
 import unsloth
 from unsloth import FastLanguageModel
 import torch
 import pandas as pd
 from tqdm import tqdm
+import os
 
-
-# ============================================================
-# CONFIGURATION
-# ============================================================
-
-BASE_MODEL = "unsloth/Qwen3.8-27B"
+MODEL_PATH = sys.argv[1]
+DATA_FILE_PATH = sys.argv[2]
+OUTPUT_CSV = sys.argv[3]
 
 SPLIT = "test"
-MAX_LEN = 1500
-BATCH_SIZE = 8
+MAX_LEN = 1024
+BATCH_SIZE = 40
 MAX_NEW_TOKENS = 256
 SAVE_FREQUENCY = 1
-
-os.makedirs(
-    os.path.dirname(os.path.abspath(OUTPUT_CSV)),
-    exist_ok=True
-)
-
-print("Base Model:", BASE_MODEL)
-print("LoRA Path:", LORA_PATH)
-print("Dataset:", DATA_FILE_PATH)
-print("N-shot:", N_SHOT)
-
-
-# ============================================================
-# SYSTEM PROMPT
-# MUST MATCH TRAINING SCRIPT EXACTLY
-# ============================================================
 
 EXAMPLES = [
 """Example 1
@@ -82,7 +55,6 @@ Output:
 शोकाकुल रुदनातें।
 करितु असे॥"""
 ]
-
 
 BASE_SYSTEM_PROMPT = """Objective:
 
@@ -131,83 +103,29 @@ Output Format:
 
 Output exactly 4 lines, one pada per line. Nothing else."""
 
-
 SYSTEM_PROMPT = BASE_SYSTEM_PROMPT
 
 if N_SHOT > 0:
     SYSTEM_PROMPT += "\n\n" + "\n\n".join(EXAMPLES[:N_SHOT])
 
 
-print("\nPrompt Configuration")
-print("=" * 60)
-print(SYSTEM_PROMPT)
-print("=" * 60)
-
-
-# ============================================================
-# LOAD MODEL + LORA
-# ============================================================
-
 model, tokenizer = FastLanguageModel.from_pretrained(
-    model_name=BASE_MODEL,
+    model_name=MODEL_PATH,
     max_seq_length=MAX_LEN,
     load_in_4bit=True,
-    full_finetuning=False,
 )
-
-model = FastLanguageModel.get_peft_model(
-    model,
-    r=64,
-    lora_alpha=128,
-    lora_dropout=0.05,
-    bias="none",
-    use_gradient_checkpointing="unsloth",
-    random_state=3407,
-    finetune_vision_layers=False,
-    finetune_language_layers=True,
-    finetune_attention_modules=True,
-    finetune_mlp_modules=True,
-)
-
-# Load trained adapter
-from peft import PeftModel
-
-model = PeftModel.from_pretrained(
-    model,
-    LORA_PATH,
-)
-
-# Merge adapter
-model = model.merge_and_unload()
-
 FastLanguageModel.for_inference(model)
 
 tok = getattr(tokenizer, "tokenizer", tokenizer)
-
 tok.padding_side = "left"
-
 if tok.pad_token is None:
     tok.pad_token = tok.eos_token
 
 
-# ============================================================
-# PROMPT CONSTRUCTION
-# ============================================================
-
-def build_prompt(english):
-
+def build_prompt(system_prompt, english):
     messages = [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT
-        },
-        {
-            "role": "user",
-            "content": (
-                "Now Generate the Marathi verse in OVI for following.\n"
-                f"{english}\n\n"
-            )
-        },
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Now Generate the Marathi verse in OVI for following.\n{english}\n\n"},
     ]
 
     text = tokenizer.apply_chat_template(
@@ -221,26 +139,17 @@ def build_prompt(english):
     return text.replace("<think>\n\n</think>\n\n", "")
 
 
-# ============================================================
-# LOAD TEST DATA / RESUME
-# ============================================================
+
 
 if os.path.exists(OUTPUT_CSV):
-
-    print(f"\nResuming from {OUTPUT_CSV}")
-
+    print(f"Resuming from {OUTPUT_CSV}")
     df = pd.read_csv(OUTPUT_CSV)
-
 else:
-
     df = pd.read_csv(DATA_FILE_PATH)
-
     df = df[df["split"] == SPLIT].copy().reset_index(drop=True)
-
     df["model_out"] = ""
 
-
-# Ensure output contains only test split
+# Ensure output contains only the test split
 df = df[df["split"] == SPLIT].copy().reset_index(drop=True)
 
 if "model_out" not in df.columns:
@@ -257,26 +166,18 @@ pending_indices = df.index[pending_mask].tolist()
 
 size = len(df)
 
-print(f"\nTotal Samples     = {size}")
+print(f"Total Samples     = {size}")
 print(f"Already Completed = {size - len(pending_indices)}")
 print(f"Remaining Samples = {len(pending_indices)}")
 
 
-# ============================================================
-# GENERATION
-# ============================================================
-
 for step, start in enumerate(
-    tqdm(range(0, len(pending_indices), BATCH_SIZE)),
-    start=1
+    tqdm(range(0, len(pending_indices), BATCH_SIZE)), start=1
 ):
-
-    batch_idx = pending_indices[
-        start:start + BATCH_SIZE
-    ]
+    batch_idx = pending_indices[start:start + BATCH_SIZE]
 
     prompts = [
-        build_prompt(df.at[idx, "english"])
+        build_prompt(SYSTEM_PROMPT, df.at[idx, "english"])
         for idx in batch_idx
     ]
 
@@ -284,55 +185,37 @@ for step, start in enumerate(
         prompts,
         return_tensors="pt",
         padding=True,
-        add_special_tokens=False,
-        truncation=True,
-        max_length=MAX_LEN,
+        add_special_tokens=False
     ).to(model.device)
 
-    with torch.inference_mode():
-
+    with torch.no_grad():
         out = model.generate(
             **enc,
             max_new_tokens=MAX_NEW_TOKENS,
             do_sample=False,
-            use_cache=True,
             pad_token_id=tok.pad_token_id,
-            eos_token_id=tok.eos_token_id,
         )
 
     new_tokens = out[:, enc["input_ids"].shape[1]:]
-
     batch_predictions = [
         p.strip()
         for p in tok.batch_decode(
-            new_tokens,
-            skip_special_tokens=True
+            new_tokens, skip_special_tokens=True
         )
     ]
 
     df.loc[batch_idx, "model_out"] = batch_predictions
 
     if step % SAVE_FREQUENCY == 0:
+        df.to_csv(OUTPUT_CSV, index=False)
 
-        df.to_csv(
-            OUTPUT_CSV,
-            index=False,
-            encoding="utf-8-sig"
-        )
+df.to_csv(OUTPUT_CSV, index=False)
 
+print(f"Saved output to {OUTPUT_CSV}")
 
-# ============================================================
-# FINAL SAVE
-# ============================================================
+completed = (
+    df["model_out"].notna()
+    & (df["model_out"].astype(str).str.strip() != "")
+).sum()
 
-df.to_csv(
-    OUTPUT_CSV,
-    index=False,
-    encoding="utf-8-sig"
-)
-
-print(f"\nSaved output to {OUTPUT_CSV}")
-print(
-    f"Completed: "
-    f"{df['model_out'].notna().sum()}/{len(df)}"
-)
+print(f"Completed: {completed}/{len(df)}")

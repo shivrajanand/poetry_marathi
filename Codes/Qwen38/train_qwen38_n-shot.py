@@ -19,7 +19,7 @@ torch.cuda.manual_seed_all(42)
 
 if len(sys.argv) != 2:
     raise SystemExit(
-        "USAGE: python3 train_phi4_n-shot.py <n-shot-value: 0, 1, 3>"
+        "USAGE: python3 train_qwen38_n-shot.py <n-shot-value: 0, 1, 3>"
     )
 
 try:
@@ -34,8 +34,8 @@ HYPERPARAMS = {
     "MODEL_NAME": "unsloth/Qwen3.8-27B",
     "MAX_LEN": 1024,
     "LOAD_IN_4BIT": True,
-    "BATCH_SIZE":16,
-    "GRAD_ACC": 4,
+    "BATCH_SIZE":12,
+    "GRAD_ACC": 8,
     "EPOCHS": 5,
     "LR": 2.4e-4,
     
