@@ -1,20 +1,23 @@
-Traceback (most recent call last):
-  File "/home/shivraj-pg/marathi/evaluation.py", line 29, in <module>
-    df = pd.read_csv(INPUT_CSV)
-         ^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/shivraj-pg/miniconda3/envs/stableenv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1026, in read_csv
-    return _read(filepath_or_buffer, kwds)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/shivraj-pg/miniconda3/envs/stableenv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 620, in _read
-    parser = TextFileReader(filepath_or_buffer, **kwds)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/shivraj-pg/miniconda3/envs/stableenv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1620, in __init__
-    self._engine = self._make_engine(f, self.engine)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/shivraj-pg/miniconda3/envs/stableenv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1880, in _make_engine
-    self.handles = get_handle(
-                   ^^^^^^^^^^^
-  File "/home/shivraj-pg/miniconda3/envs/stableenv/lib/python3.12/site-packages/pandas/io/common.py", line 873, in get_handle
-    handle = open(
-             ^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'Outputs/Phi4_14B_0S_Base.csv'
+Input file: Outputs/Phi4_14B_0S_Base.csv
+Total samples: 427
+
+Updated original CSV: Outputs/Phi4_14B_0S_Base.csv
+
+=======================================================
+             OVI EVALUATION RESULTS
+=======================================================
+Total samples          : 427
+Successfully evaluated: 427
+Empty predictions      : 0
+Evaluation errors      : 0
+-------------------------------------------------------
+Valid Ovi              : 214
+Invalid Ovi            : 213
+-------------------------------------------------------
+OVI COMPLIANCE SCORE   : 50.12%
+-------------------------------------------------------
+FINAL SEMANTIC SCORE   : 0.6044
+Rows averaged          : 427 of 427
+=======================================================
+
+Evaluated CSV saved to: Outputs/Phi4_14B_0S_Base.csv
