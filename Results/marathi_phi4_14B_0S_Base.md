@@ -14,7 +14,9 @@ Evaluation errors      : 0
 Valid Ovi              : 214
 Invalid Ovi            : 213
 -------------------------------------------------------
-OVI COMPLIANCE SCORE   : 50.12%
+OVI COMPLIANCE SCORE   : 50.12%  (dataset filter)
+OVI V1                 : 21.78% (93/427)
+OVI V2                 : 18.03% (77/427)
 -------------------------------------------------------
 FINAL SEMANTIC SCORE   : 0.6044
 Rows averaged          : 427 of 427
