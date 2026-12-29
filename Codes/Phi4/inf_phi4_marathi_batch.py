@@ -9,17 +9,17 @@ import os
 import sys
 
 
-if len(sys.argv) != 5:
-    raise SystemExit(
-        "USAGE:\n"
-        "python inf_phi4_marathi_batch.py "
-        "<input_csv_path> <lora_checkpoint_path> "
-        "<output_csv_path> <n-shot: 0, 1, 3>\n\n"
-        "Examples:\n"
-        "python inf_phi4_marathi_batch.py Data/jnaneshvari-final.csv checkpoint-path Outputs/Phi4-0shot-FT.csv 0\n"
-        "python inf_phi4_marathi_batch.py Data/jnaneshvari-final.csv checkpoint-path Outputs/Phi4-1shot-FT.csv 1\n"
-        "python inf_phi4_marathi_batch.py Data/jnaneshvari-final.csv checkpoint-path Outputs/Phi4-3shot-FT.csv 3"
-    )
+# if len(sys.argv) != 5:
+#     raise SystemExit(
+#         "USAGE:\n"
+#         "python inf_phi4_marathi_batch.py "
+#         "<input_csv_path> <lora_checkpoint_path> "
+#         "<output_csv_path> <n-shot: 0, 1, 3>\n\n"
+#         "Examples:\n"
+#         "python inf_phi4_marathi_batch.py Data/jnaneshvari-final.csv checkpoint-path Outputs/Phi4-0shot-FT.csv 0\n"
+#         "python inf_phi4_marathi_batch.py Data/jnaneshvari-final.csv checkpoint-path Outputs/Phi4-1shot-FT.csv 1\n"
+#         "python inf_phi4_marathi_batch.py Data/jnaneshvari-final.csv checkpoint-path Outputs/Phi4-3shot-FT.csv 3"
+#     )
 
 INPUT_CSV = sys.argv[1]
 LORA_PATH = sys.argv[2]
@@ -165,14 +165,18 @@ base_model = AutoModelForCausalLM.from_pretrained(
     device_map="auto" if device == "cuda" else None,
 )
 
-print(f"Loading LoRA checkpoint: {LORA_PATH}")
+if LORA_PATH.lower() in ["none", "base", "dummy"]:
+    print("Running BASE MODEL inference. Skipping LoRA.")
+    model = base_model
+else:
+    print(f"Loading LoRA checkpoint: {LORA_PATH}")
 
-model = PeftModel.from_pretrained(
-    base_model,
-    LORA_PATH,
-)
+    model = PeftModel.from_pretrained(
+        base_model,
+        LORA_PATH,
+    )
 
-model = model.merge_and_unload()
+    model = model.merge_and_unload()
 
 model.eval()
 

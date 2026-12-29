@@ -1,0 +1,23 @@
+Input file: Outputs/marathi_gemma4_31B_0S_BASE.csv
+Total samples: 427
+
+Updated original CSV: Outputs/marathi_gemma4_31B_0S_BASE.csv
+
+=======================================================
+             OVI EVALUATION RESULTS
+=======================================================
+Total samples          : 427
+Successfully evaluated: 427
+Empty predictions      : 0
+Evaluation errors      : 0
+-------------------------------------------------------
+Valid Ovi              : 0
+Invalid Ovi            : 427
+-------------------------------------------------------
+OVI COMPLIANCE SCORE   : 0.00%
+-------------------------------------------------------
+FINAL SEMANTIC SCORE   : 0.5593
+Rows averaged          : 427 of 427
+=======================================================
+
+Evaluated CSV saved to: Outputs/marathi_gemma4_31B_0S_BASE.csv
