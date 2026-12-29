@@ -325,6 +325,62 @@ def rhyme_score(seg1, seg2, decay=0.35):
 
 
 ##############################################################################
+# End-rhyme score (last two syllables) -- used for evaluation
+# ----------------------------------------------------------------------------
+# detect_ovi() below compares whole padas and was used to filter the dataset.
+# It is left unchanged so that the dataset stays reproducible.
+# The values here were set by hand with reference to the source verses.
+
+END_RHYME_THRESHOLD = 0.85
+END_SYLLABLE_WEIGHTS = (0.9, 0.1)   # last syllable, second-last syllable
+END_VOWEL_WEIGHT = 0.8              # the consonant gets the remaining 0.2
+
+# ळ is missing from the phonetic tables of sanskrit_text, so varna_similarity()
+# scores it 0 against every other consonant. It is a voiced, unaspirated
+# retroflex lateral, i.e. it has the same features as र in these tables.
+_LLA, _LLA_FEATURES_OF = 'ळ', 'र'
+
+
+def _end_consonant_similarity(c1, c2):
+    if _base(c1) != _base(c2):
+        c1 = c1.replace(_LLA, _LLA_FEATURES_OF)
+        c2 = c2.replace(_LLA, _LLA_FEATURES_OF)
+    return varna_similarity(c1, c2)
+
+
+def _end_syllable_similarity(syl1, syl2):
+    (v1, cons1), (v2, cons2) = _syl_parts(syl1), _syl_parts(syl2)
+    vowel = varna_similarity(v1, v2) if v1 and v2 else 0.0
+    if not cons1 and not cons2:
+        cons = 1.0
+    elif not cons1 or not cons2:
+        cons = 0.5
+    else:
+        cons = max(_end_consonant_similarity(a, b)
+                   for a in cons1 for b in cons2)
+    return END_VOWEL_WEIGHT * vowel + (1 - END_VOWEL_WEIGHT) * cons
+
+
+def end_rhyme_score(segments):
+    """Lowest pairwise end-rhyme score (0-1) among padas 1-3.
+
+    Compares the last two syllables, weighted by END_SYLLABLE_WEIGHTS.
+    If a pada has a single syllable, only the last syllable is compared.
+    """
+    ends = [_segment_syllables(s)[:len(END_SYLLABLE_WEIGHTS)]
+            for s in segments[:3]]
+    if len(ends) < 3 or not all(ends):
+        return 0.0
+
+    scores = []
+    for i, j in ((0, 1), (1, 2), (0, 2)):
+        parts = [(w, _end_syllable_similarity(a, b))
+                 for w, a, b in zip(END_SYLLABLE_WEIGHTS, ends[i], ends[j])]
+        scores.append(sum(w * s for w, s in parts) / sum(w for w, _ in parts))
+    return round(min(scores), 4)
+
+
+##############################################################################
 # Length score (pada matra-count balance)
 # ----------------------------------------------------------------------------
 
@@ -460,6 +516,50 @@ def detect_ovi(
         "rhyme_scores": {"1-2": s12, "2-3": s23, "1-3": s13},
         "matra_counts": [_count_matras(s) for s in segments],
         "threshold": threshold,
+    }
+
+
+##############################################################################
+# Ovi evaluation: v1 (final vowel) and v2 (end rhyme)
+# ----------------------------------------------------------------------------
+
+_SHORT_VOWEL = {'आ': 'अ', 'ई': 'इ', 'ऊ': 'उ', 'ऐ': 'ए', 'औ': 'ओ'}
+
+
+def _final_vowel(segment):
+    """Final vowel of a pada, ignoring length and nasalization."""
+    syllables = _segment_syllables(segment)
+    if not syllables:
+        return ''
+    vowel = _base(_syl_parts(syllables[0])[0])
+    return _SHORT_VOWEL.get(vowel, vowel)
+
+
+def evaluate_ovi(text):
+    """Evaluate a generated verse. Returns a dict with:
+
+    structure : four padas, balanced lengths in padas 1-3 (same length check
+                as detect_ovi), and pada 4 shorter than the mean of padas 1-3
+    v1        : structure, and the same final vowel in padas 1-3
+    v2        : structure, and end_rhyme_score >= END_RHYME_THRESHOLD
+    end_rhyme_score : float, or None if there are not four padas
+    """
+    result = detect_ovi(text)
+    segments = result["segments"]
+    if len(segments) != 4:
+        return {"structure": False, "v1": False, "v2": False,
+                "end_rhyme_score": None}
+
+    matras = result["matra_counts"]
+    structure = (result["length_score"] >= LENGTH_THRESHOLD
+                 and matras[3] < sum(matras[:3]) / 3)
+    vowels = {_final_vowel(s) for s in segments[:3]}
+    score = end_rhyme_score(segments)
+    return {
+        "structure": structure,
+        "v1": structure and len(vowels) == 1 and '' not in vowels,
+        "v2": structure and score >= END_RHYME_THRESHOLD,
+        "end_rhyme_score": score,
     }
 
 

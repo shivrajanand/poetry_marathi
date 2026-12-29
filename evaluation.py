@@ -4,7 +4,7 @@ import pandas as pd
 from sentence_transformers import SentenceTransformer
 from tqdm import tqdm
 
-from detect_ovi import detect_ovi
+from detect_ovi import detect_ovi, evaluate_ovi
 
 
 # ============================================================
@@ -45,6 +45,11 @@ df["is_ovi"] = pd.Series(
     pd.NA, index=df.index, dtype="Int64"
 )
 
+# Metrics reported in the paper (see evaluate_ovi)
+df["ovi_v1"] = 0
+df["ovi_v2"] = 0
+df["end_rhyme_score"] = float("nan")
+
 df["reason"] = ""
 df["eval_status"] = ""
 
@@ -75,6 +80,13 @@ for i, r in tqdm(
 
         df.at[i, "is_ovi"] = int(bool(detect["is_ovi"]))
         df.at[i, "reason"] = str(detect.get("reason", ""))
+
+        ovi = evaluate_ovi(str(poetry))
+        df.at[i, "ovi_v1"] = int(ovi["v1"])
+        df.at[i, "ovi_v2"] = int(ovi["v2"])
+        if ovi["end_rhyme_score"] is not None:
+            df.at[i, "end_rhyme_score"] = ovi["end_rhyme_score"]
+
         df.at[i, "eval_status"] = "success"
 
     except Exception as e:
@@ -193,7 +205,14 @@ print(f"Invalid Ovi            : {invalid_ovi}")
 
 print("-" * 55)
 
-print(f"OVI COMPLIANCE SCORE   : {ovi_percentage:.2f}%")
+print(f"OVI COMPLIANCE SCORE   : {ovi_percentage:.2f}%  (dataset filter)")
+
+for name, column in [("OVI V1", "ovi_v1"),
+                     ("OVI V2", "ovi_v2")]:
+    # Verses that could not be evaluated count as failures
+    count = int(df[column].sum())
+    percentage = count / total * 100 if total > 0 else 0
+    print(f"{name:<23}: {percentage:.2f}% ({count}/{total})")
 
 print("-" * 55)
 
